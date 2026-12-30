@@ -1,0 +1,22 @@
+# Render Blueprint for the BugBoard backend (free plan).
+# Create the service from this file, then set the secret env vars
+# (MONGODB_URI, JWT_SECRET, CLIENT_URL) in the Render dashboard.
+# Never put real secret values in this file.
+services:
+  - type: web
+    name: bugboard-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false # set in dashboard: MongoDB Atlas connection string
+      - key: JWT_SECRET
+        sync: false # set in dashboard: long random string
+      - key: CLIENT_URL
+        sync: false # set in dashboard: Vercel frontend URL, e.g. https://bugboard.vercel.app
