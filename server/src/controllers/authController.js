@@ -3,6 +3,7 @@ const ApiError = require('../utils/ApiError');
 const { signToken } = require('../middleware/auth');
 const { serializeUser } = require('../utils/serializers');
 const { requireFields, validateEmail, validatePassword, validateRole } = require('../utils/validators');
+const { seedDemoData } = require('../seed');
 
 // Demo accounts created by `npm run seed`, one per role.
 const DEMO_EMAILS = {
@@ -45,17 +46,37 @@ async function login(req, res) {
   res.json({ token: signToken(user), user: serializeUser(user) });
 }
 
-// One-click demo login for the presentation: pick a role, get that
-// seeded demo account. No password needed because demo data is sample data.
+// One-click demo login for the presentation: pick a role, get that demo
+// account. No password is needed because demo data is clearly labelled sample
+// data. On a fresh production database the first demo login creates the demo
+// users/projects/bugs automatically; after that, this only reads the existing
+// demo account and never reseeds or deletes real user data.
+let demoSeedPromise = null;
+
+async function ensureDemoData(role) {
+  let user = await User.findOne({ email: DEMO_EMAILS[role], isDemo: true });
+  if (user) return user;
+
+  if (!demoSeedPromise) {
+    demoSeedPromise = seedDemoData().finally(() => {
+      demoSeedPromise = null;
+    });
+  }
+  await demoSeedPromise;
+
+  user = await User.findOne({ email: DEMO_EMAILS[role], isDemo: true });
+  if (!user) {
+    throw new ApiError(500, 'Demo account could not be created. Please try again.');
+  }
+  return user;
+}
+
 async function demoLogin(req, res) {
   const { role } = req.body || {};
   requireFields(req.body, ['role']);
   validateRole(role);
 
-  const user = await User.findOne({ email: DEMO_EMAILS[role], isDemo: true });
-  if (!user) {
-    throw new ApiError(404, 'Demo account not found. Please run "npm run seed" on the server first.');
-  }
+  const user = await ensureDemoData(role);
   res.json({ token: signToken(user), user: serializeUser(user) });
 }
 

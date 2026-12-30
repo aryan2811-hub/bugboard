@@ -3,9 +3,9 @@
 A full-stack bug-tracking web application for software teams, built by **Aryan Upadhyay**.
 Testers report bugs, developers fix them with proof, and testers verify the fix before a bug can close.
 
-> **Live demo:** _coming soon (deployment in progress)_ — demo accounts below work once seeded.
+> **Live demo:** https://bugboard-mu.vercel.app — use a one-click demo login below.
 
-![Stack](https://img.shields.io/badge/React-Vite-61dafb) ![Stack](https://img.shields.io/badge/Node-Express-68a063) ![Stack](https://img.shields.io/badge/MongoDB-Atlas-47a248) ![Tests](https://img.shields.io/badge/tests-37%20passing-brightgreen)
+![Stack](https://img.shields.io/badge/React-Vite-61dafb) ![Stack](https://img.shields.io/badge/Node-Express-68a063) ![Stack](https://img.shields.io/badge/MongoDB-Atlas-47a248) ![Tests](https://img.shields.io/badge/tests-39%20passing-brightgreen)
 
 ## Why BugBoard?
 
@@ -66,7 +66,7 @@ User ──► React frontend (Vercel) ──REST + JWT──► Express API (Ve
 | Frontend | React 18, Vite, React Router, plain CSS design system (no UI library), custom SVG/CSS charts |
 | Backend | Node.js, Express, Mongoose, JWT, bcryptjs, helmet, express-rate-limit |
 | Database | MongoDB (Atlas M0 free tier in production) |
-| Tests | Jest + Supertest + mongodb-memory-server (37 tests) |
+| Tests | Jest + Supertest + mongodb-memory-server (39 tests) |
 | CI/CD | GitHub Actions (tests + build on every push), Vercel auto-deploy |
 | Hosting (free) | Vercel Hobby (frontend + serverless API), MongoDB Atlas M0 (database) |
 
@@ -162,7 +162,7 @@ Errors return `{ "message": "..." }` with a proper HTTP status code.
 |---|---|---|
 | POST | `/auth/register` | Create account, returns token + user |
 | POST | `/auth/login` | Login, returns token + user |
-| POST | `/auth/demo` | One-click login into a seeded demo role |
+| POST | `/auth/demo` | One-click demo login; first use on a fresh DB seeds sample data |
 | GET | `/auth/me` | Current user from token |
 | GET/POST | `/projects` | List my projects / create project |
 | GET/PUT/DELETE | `/projects/:id` | Project detail / edit / delete (owner or admin) |
@@ -198,7 +198,7 @@ Open ──► In Progress ──► Resolved ──► Verified / Closed
 cd server && npm test
 ```
 
-37 tests across 4 suites (workflow state machine, duplicate detection, full API integration
+39 tests across 5 suites (workflow state machine, duplicate detection, full API integration
 against an in-memory MongoDB — no Atlas account needed). They cover auth, demo login,
 project membership rules, duplicate warning, invalid transitions, Fix Proof enforcement,
 self-verification blocking, search/filter/pagination, dashboard numbers and access control.
@@ -217,11 +217,13 @@ the demo on free tiers without a payment card.
    `client/`, serves `client/dist`, rewrites `/api/*` to the Express function,
    and rewrites other routes to the React app.
 3. **Environment variables on Vercel:** set `MONGODB_URI`, `JWT_SECRET`,
-   `NODE_ENV=production`, and a temporary long random `SEED_SECRET`.
+   `NODE_ENV=production`, and `CLIENT_URL` set to the final Vercel origin.
    `VITE_API_URL` is not needed because the frontend calls same-origin `/api`.
-4. **Seed once:** after the first deployment, call `POST /api/admin/seed` with
-   the `x-seed-secret` header. Then remove `SEED_SECRET` from Vercel and
-   redeploy; without that variable the seed route returns 404.
+4. **Demo data:** on a fresh database, the first one-click demo login creates
+   the 3 demo users, 2 sample projects and 12 sample bugs automatically.
+   Later demo logins reuse that data. A protected `POST /api/admin/seed`
+   endpoint is also available only while a temporary `SEED_SECRET` is set;
+   remove that variable after any manual seed so the route returns 404.
 5. **CI:** GitHub Actions runs backend tests and the frontend build on every
    push to `main`.
 

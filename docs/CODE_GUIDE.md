@@ -105,8 +105,10 @@ ko koi bhi bypass kar sakta hai.
 
 ### Seed (`seed.js`)
 Demo admin/developer/tester accounts, 2 sample projects, 12 sample bugs banata hai.
-Idempotent hai: dobara chalane par purana demo data pehle delete karke fresh banata hai,
-taaki presentation se pehle ek command me saaf demo taiyaar ho jaye.
+Fresh production database par pehla one-click demo login ise automatic chala deta hai;
+baad ke demo logins existing data reuse karte hain, reseed nahi karte. Manual
+`npm run seed` idempotent hai: dobara chalane par purana demo data pehle delete karke
+fresh banata hai, taaki presentation se pehle ek command me saaf demo taiyaar ho jaye.
 Sample data har jagah labelled hai — asli data hone ka jhootha daava kahin nahi.
 
 ---
@@ -201,11 +203,13 @@ foreign keys hote — concept wahi hai, sirf storage ka tareeka alag hai.
 
 ## 7. Tests kaise kaam karte hain
 
-`cd server && npm test` — 37 tests, 4 files:
+`cd server && npm test` — 39 tests, 5 files:
 
 - **`tests/workflow.test.js`** — state machine ke unit tests: valid/invalid
   transitions, fix proof rule, self-verify rok.
 - **`tests/duplicate.test.js`** — duplicate detection ke unit tests.
+- **`tests/demoSeed.test.js`** — fresh database par pehla demo login sample data
+  banata hai, baad wala login wahi data reuse karta hai.
 - **`tests/adminSeed.test.js`** — protected seed endpoint ke tests: secret na ho to
   404, galat secret par 403, sahi secret par demo data seed.
 - **`tests/api.test.js`** — poori API ke integration tests. Asli Atlas ki jagah
@@ -257,7 +261,7 @@ Yahi CI hai; Vercel auto-deploy CD hai.
 13. **Overdue kaise calculate hota hai?** "dueDate beet gayi ho aur status Verified na
     ho to overdue. Ye serializer me calculate hota hai, database me store nahi —
     hamesha fresh rehta hai."
-14. **Testing kaise ki?** "Jest + Supertest, 37 tests. In-memory MongoDB par asli API
+14. **Testing kaise ki?** "Jest + Supertest, 39 tests. In-memory MongoDB par asli API
     requests jaati hain. Workflow aur duplicate logic ke alag unit tests bhi hain.
     GitHub Actions har push par chalata hai."
 15. **Deploy kahan hai, cost kya hai?** "Frontend aur Express API dono Vercel par

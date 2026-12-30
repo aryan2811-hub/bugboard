@@ -37,10 +37,10 @@ describe('BugBoard API', () => {
     expect(res.body).toEqual({ status: 'ok' });
   });
 
-  test('demo login before seed returns 404 with a clear message', async () => {
-    const res = await request(app).post('/api/auth/demo').send({ role: 'tester' });
-    expect(res.status).toBe(404);
-    expect(res.body.message).toMatch(/seed/i);
+  test('demo login rejects an invalid role', async () => {
+    const res = await request(app).post('/api/auth/demo').send({ role: 'owner' });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toMatch(/role/i);
   });
 
   test('register + login + me', async () => {
