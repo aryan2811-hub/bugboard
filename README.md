@@ -5,7 +5,7 @@ Testers report bugs, developers fix them with proof, and testers verify the fix 
 
 > **Live demo:** _coming soon (deployment in progress)_ — demo accounts below work once seeded.
 
-![Stack](https://img.shields.io/badge/React-Vite-61dafb) ![Stack](https://img.shields.io/badge/Node-Express-68a063) ![Stack](https://img.shields.io/badge/MongoDB-Atlas-47a248) ![Tests](https://img.shields.io/badge/tests-34%20passing-brightgreen)
+![Stack](https://img.shields.io/badge/React-Vite-61dafb) ![Stack](https://img.shields.io/badge/Node-Express-68a063) ![Stack](https://img.shields.io/badge/MongoDB-Atlas-47a248) ![Tests](https://img.shields.io/badge/tests-37%20passing-brightgreen)
 
 ## Why BugBoard?
 
@@ -46,7 +46,7 @@ with rules a chat thread cannot enforce:
 ```mermaid
 flowchart LR
     U[Admin / Developer / Tester] -->|browser| FE[React + Vite<br/>Vercel]
-    FE -->|REST API + JWT| BE[Node.js + Express<br/>Render]
+    FE -->|REST API + JWT| BE[Node.js + Express<br/>Vercel Serverless Function]
     BE -->|Mongoose| DB[(MongoDB Atlas)]
     GH[GitHub] -->|push| CI[GitHub Actions<br/>tests + build]
     GH -->|auto deploy| FE
@@ -54,7 +54,7 @@ flowchart LR
 ```
 
 ```
-User ──► React frontend (Vercel) ──REST + JWT──► Express API (Render) ──Mongoose──► MongoDB Atlas
+User ──► React frontend (Vercel) ──REST + JWT──► Express API (Vercel Function) ──Mongoose──► MongoDB Atlas
               ▲                                        ▲
               └──────────── GitHub push ──► GitHub Actions (tests) ──► auto deploy
 ```
@@ -66,14 +66,15 @@ User ──► React frontend (Vercel) ──REST + JWT──► Express API (Re
 | Frontend | React 18, Vite, React Router, plain CSS design system (no UI library), custom SVG/CSS charts |
 | Backend | Node.js, Express, Mongoose, JWT, bcryptjs, helmet, express-rate-limit |
 | Database | MongoDB (Atlas M0 free tier in production) |
-| Tests | Jest + Supertest + mongodb-memory-server (34 tests) |
-| CI/CD | GitHub Actions (tests + build on every push), Vercel + Render auto-deploy |
-| Hosting (free) | Vercel Hobby (frontend), Render Free (backend), MongoDB Atlas M0 (database) |
+| Tests | Jest + Supertest + mongodb-memory-server (37 tests) |
+| CI/CD | GitHub Actions (tests + build on every push), Vercel auto-deploy |
+| Hosting (free) | Vercel Hobby (frontend + serverless API), MongoDB Atlas M0 (database) |
 
 ## Folder structure
 
 ```
 bugboard/
+├── api/index.js             # Vercel serverless entry point for the Express API
 ├── client/                  # React frontend
 │   ├── src/
 │   │   ├── api/             # API client (attaches JWT, handles 401)
@@ -93,7 +94,8 @@ bugboard/
 │   │   └── seed.js          # demo accounts + sample data (idempotent)
 │   └── tests/               # Jest + Supertest (workflow, duplicate, full API)
 ├── docs/CODE_GUIDE.md       # file-by-file explanation + interview Q&A
-├── render.yaml              # Render blueprint for the backend
+├── vercel.json              # Vercel build, API and SPA rewrites
+├── render.yaml              # optional Render blueprint for a long-lived backend
 └── .github/workflows/ci.yml # CI: backend tests + frontend build
 ```
 
@@ -136,17 +138,18 @@ Open http://localhost:5173 and use a one-click demo login, or register your own 
 
 | Variable | Purpose |
 |---|---|
-| `PORT` | API port (default 5000; Render sets this automatically) |
+| `PORT` | API port for the long-lived local/Render server (default 5000; not used by Vercel Functions) |
 | `MONGODB_URI` | MongoDB connection string (Atlas in production) |
 | `JWT_SECRET` | Long random string used to sign login tokens |
 | `CLIENT_URL` | Allowed frontend origin(s) for CORS, comma-separated |
 | `NODE_ENV` | `development` or `production` |
+| `SEED_SECRET` | Temporary secret for the one-time protected seed endpoint; remove after seeding and redeploy |
 
 **Frontend** (`client/.env`):
 
 | Variable | Purpose |
 |---|---|
-| `VITE_API_URL` | Backend API base URL, e.g. `https://bugboard-api.onrender.com/api`. Leave unset locally to use the Vite proxy. |
+| `VITE_API_URL` | Backend API base URL, e.g. `https://your-api.example.com/api`. Leave unset locally to use the Vite proxy. |
 
 Real secrets are never committed — `.env` files are gitignored; only `.env.example` placeholders are in the repo.
 
@@ -195,23 +198,36 @@ Open ──► In Progress ──► Resolved ──► Verified / Closed
 cd server && npm test
 ```
 
-34 tests across 3 suites (workflow state machine, duplicate detection, full API integration
+37 tests across 4 suites (workflow state machine, duplicate detection, full API integration
 against an in-memory MongoDB — no Atlas account needed). They cover auth, demo login,
 project membership rules, duplicate warning, invalid transitions, Fix Proof enforcement,
 self-verification blocking, search/filter/pagination, dashboard numbers and access control.
 
 ## Deployment (free tier)
 
-1. **Database — MongoDB Atlas:** create a free M0 cluster, a database user, allow network
-   access, copy the connection string.
-2. **Backend — Render:** create a Web Service from this repo (or use `render.yaml`),
-   root directory `server`, build `npm install`, start `npm start`. Set env vars
-   `MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL` (your Vercel URL), `NODE_ENV=production`.
-   Then run the seed once against Atlas (`MONGODB_URI=... npm run seed`) for demo data.
-   Note: Render's free service sleeps after 15 minutes idle and takes ~1 minute to wake.
-3. **Frontend — Vercel:** import the repo, root directory `client`, framework Vite.
-   Set `VITE_API_URL=https://<your-render-service>.onrender.com/api`.
-4. **CI:** GitHub Actions runs backend tests and the frontend build on every push to `main`.
+Production uses one Vercel project for both the React frontend and the Express
+API. The API runs as a Vercel Serverless Function through `api/index.js`, while
+MongoDB Atlas stores the data. This avoids a separate backend host and keeps
+the demo on free tiers without a payment card.
+
+1. **Database — MongoDB Atlas:** create a free M0 cluster, a database user,
+   allow network access, and copy the connection string.
+2. **Frontend + API — Vercel:** import this repository with the repository root
+   as the Root Directory. `vercel.json` installs the API dependencies, builds
+   `client/`, serves `client/dist`, rewrites `/api/*` to the Express function,
+   and rewrites other routes to the React app.
+3. **Environment variables on Vercel:** set `MONGODB_URI`, `JWT_SECRET`,
+   `NODE_ENV=production`, and a temporary long random `SEED_SECRET`.
+   `VITE_API_URL` is not needed because the frontend calls same-origin `/api`.
+4. **Seed once:** after the first deployment, call `POST /api/admin/seed` with
+   the `x-seed-secret` header. Then remove `SEED_SECRET` from Vercel and
+   redeploy; without that variable the seed route returns 404.
+5. **CI:** GitHub Actions runs backend tests and the frontend build on every
+   push to `main`.
+
+The Express app can still run as a normal long-lived Node server locally with
+`cd server && npm start`. `render.yaml` is kept only as an optional alternative
+deployment configuration; it is not required for the live Vercel deployment.
 
 ## Design
 

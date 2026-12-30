@@ -39,6 +39,7 @@ app.use('/api/bugs', require('./routes/bugs'));
 app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/activity', require('./routes/activity'));
+app.use('/api/admin', require('./routes/admin'));
 
 // Unknown API route -> clean JSON 404 instead of an HTML page.
 app.use('/api', (req, res) => res.status(404).json({ message: 'Route not found.' }));

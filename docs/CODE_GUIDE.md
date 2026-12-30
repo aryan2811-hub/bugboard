@@ -12,7 +12,7 @@ Tester verify karta hai, tab bug close hota hai.**
 Browser (React, Vercel par)
    │  REST API request + JWT token
    ▼
-Express backend (Render par)  ── pehle token check, phir role check,
+Express backend (Vercel Serverless Function par)  ── pehle token check, phir role check,
    │                             phir validation, phir workflow rules
    │  Mongoose queries
    ▼
@@ -34,6 +34,12 @@ ko koi bhi bypass kar sakta hai.
   frontend origin), JSON body parsing, saare routes, aur aakhir me error handler.
   Ye file alag isliye hai taaki tests bina real server chalaye app ko test kar sakein.
 - **`config/db.js`** — Mongoose se MongoDB connect karta hai, `MONGODB_URI` env se leta hai.
+- **`api/index.js` (repo root)** — Vercel serverless entry point. Wahi Express app
+  chalata hai jo local server chalata hai, aur MongoDB connection ko cache karta hai
+  taaki har request par naya connection na bane.
+- **`routes/admin.js`** — ek baar production demo data seed karne ke liye protected
+  endpoint. Ye sirf tab kaam karta hai jab `SEED_SECRET` env set ho; seed ke baad
+  secret hata kar redeploy karne par route 404 deta hai.
 
 ### Models (`models/`) — database ki shape
 - **`User.js`** — name, email, password (bcrypt hash, kabhi plain text nahi), role
@@ -195,11 +201,13 @@ foreign keys hote — concept wahi hai, sirf storage ka tareeka alag hai.
 
 ## 7. Tests kaise kaam karte hain
 
-`cd server && npm test` — 34 tests, 3 files:
+`cd server && npm test` — 37 tests, 4 files:
 
 - **`tests/workflow.test.js`** — state machine ke unit tests: valid/invalid
   transitions, fix proof rule, self-verify rok.
 - **`tests/duplicate.test.js`** — duplicate detection ke unit tests.
+- **`tests/adminSeed.test.js`** — protected seed endpoint ke tests: secret na ho to
+  404, galat secret par 403, sahi secret par demo data seed.
 - **`tests/api.test.js`** — poori API ke integration tests. Asli Atlas ki jagah
   **mongodb-memory-server** test ke time ek temporary MongoDB chala deta hai,
   Supertest asli HTTP requests bhejta hai. Register/login, demo login, project,
@@ -208,7 +216,7 @@ foreign keys hote — concept wahi hai, sirf storage ka tareeka alag hai.
   sab cover hai.
 
 GitHub Actions har push par ye tests aur frontend build automatic chalata hai.
-Yahi CI hai; Vercel/Render auto-deploy CD hai.
+Yahi CI hai; Vercel auto-deploy CD hai.
 
 ---
 
@@ -249,13 +257,14 @@ Yahi CI hai; Vercel/Render auto-deploy CD hai.
 13. **Overdue kaise calculate hota hai?** "dueDate beet gayi ho aur status Verified na
     ho to overdue. Ye serializer me calculate hota hai, database me store nahi —
     hamesha fresh rehta hai."
-14. **Testing kaise ki?** "Jest + Supertest, 34 tests. In-memory MongoDB par asli API
+14. **Testing kaise ki?** "Jest + Supertest, 37 tests. In-memory MongoDB par asli API
     requests jaati hain. Workflow aur duplicate logic ke alag unit tests bhi hain.
     GitHub Actions har push par chalata hai."
-15. **Deploy kahan hai, cost kya hai?** "Frontend Vercel, backend Render, database
-    MongoDB Atlas — teeno free tier, total zero cost. Render free service 15 minute
-    idle ke baad so jati hai, pehli request me lagbhag ek minute lag sakta hai —
-    ye free tier ki limit hai jo main jaanta hoon."
+15. **Deploy kahan hai, cost kya hai?** "Frontend aur Express API dono Vercel par
+    hain — API ek serverless function ke roop me chalti hai — aur database MongoDB
+    Atlas par hai. Dono free tier hain, total zero cost. Serverless function pehli
+    request par cold start le sakta hai, isliye demo se pehle site ek baar khol lena
+    achha rehta hai."
 
 **Ek kamzori khud bata sakte ho (achha impression padta hai):** "Bug list ki sorting
 abhi memory me hoti hai — demo scale par sahi hai, bade scale par database aggregation
